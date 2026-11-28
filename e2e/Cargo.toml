@@ -1,0 +1,38 @@
+[package]
+name = "crucible-e2e"
+version = { workspace = true }
+edition = { workspace = true }
+authors = { workspace = true }
+license = { workspace = true }
+description = "End-to-end tests of Crucible in virtual machines: build the stick, install, boot, check"
+readme = "README.md"
+publish = false
+autotests = false
+
+[dependencies]
+crucible = { path = ".." }
+quench-args = { workspace = true }
+quench-core = { workspace = true }
+quench-serde = { workspace = true }
+
+[dev-dependencies]
+quench-test = { workspace = true }
+
+[lib]
+name = "crucible_e2e"
+path = "src/lib.rs"
+test = false
+doctest = false
+
+[[bin]]
+name = "crucible-e2e"
+path = "src/main.rs"
+test = false
+
+[[test]]
+name = "e2e-unit"
+path = "tests/unit.rs"
+harness = false
+
+[lints]
+workspace = true

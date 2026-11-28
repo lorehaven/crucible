@@ -1,0 +1,19 @@
+# A console-only server reached over SSH.
+
+[system]
+hostname = "ossiriand"
+timezone = "Europe/Warsaw"
+ssh = true
+
+[disk]
+device = "/dev/sda"
+zram = true
+
+[user]
+name = "ada"
+shell = "bash"
+authorized_keys = ["ssh-ed25519 AAAA... ada@lorien"]
+
+[packages]
+profile = "minimal"
+dev_tools = false

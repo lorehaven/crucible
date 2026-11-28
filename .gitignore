@@ -1,0 +1,17 @@
+# Builds
+/target
+/out
+*.iso
+
+# Local run state (foreman)
+/.run/
+
+# Editors and assistants
+*.iml
+.idea
+.claude/
+.aider*
+plans/
+
+# Saved by the installer screens (`s`), may hold a password hash
+/crucible.toml

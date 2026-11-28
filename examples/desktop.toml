@@ -1,0 +1,31 @@
+# A desktop with an encrypted disk, Secure Boot and the Rust development tools.
+# Try it without touching anything:  crucible plan --config examples/desktop.toml
+
+[system]
+hostname = "lorien"
+timezone = "Europe/Warsaw"
+locale = "en_US.UTF-8"
+keymap = "pl"
+
+[disk]
+device = "/dev/nvme0n1"      # the whole disk; it is erased
+encrypt = true
+# passphrase_file = "/root/passphrase"   # without it the passphrase is asked for
+tpm2 = true
+zram = true
+
+[boot]
+secure_boot = true
+kernel_params = []
+
+[user]
+name = "ada"
+shell = "fish"
+# password_hash = "$6$..."   # from `openssl passwd -6`; without it the password is asked for
+
+[packages]
+source = "auto"              # auto | offline | online
+profile = "desktop"          # minimal | desktop
+gpu = "auto"                 # auto | amd | intel | nvidia | none
+dev_tools = true
+extra = ["firefox"]

@@ -1,0 +1,151 @@
+# The flows of Crucible: checks, the USB stick, and the tests in virtual machines.
+#
+#   foreman list                                   every task
+#   foreman test                                   unit tests (flags go to cargo test)
+#   foreman run check                              formatting, lints and unit tests
+#   foreman run docs                               the documentation book
+#
+#   foreman run dry-run                            the installer screens, writing nothing
+#   CONFIG=examples/desktop.toml foreman run plan  every step an installation would take
+#
+#   foreman run usb-list                           the sticks that are plugged in
+#   DEVICE=/dev/sdX foreman run usb                build the ISO and write it to a stick
+#   CONFIG=my.toml foreman run iso                 only build the ISO, into ./out
+#   DEVICE=/dev/sdX foreman run usb-write          write the newest ISO in ./out
+#   foreman run qemu                               boot that ISO in a window
+#   foreman run qemu-disk                          boot what was installed there
+#
+#   foreman run e2e                                make a test stick and run every scenario
+#   SCENARIO=unattended foreman run e2e            only some scenarios
+#
+# foreman gives a task no arguments of its own, so they are environment variables
+# (`env DEVICE=/dev/sdX foreman run usb` in shells without the VAR=value form).
+# The tests need KVM but no root; `iso` and `usb` need archiso and ask for sudo.
+
+[project]
+name = "crucible"
+description = "Arch Linux installer: checks, USB stick and virtual machine tests"
+run_dir = ".run"
+
+[test]
+command = ["cargo", "test", "--workspace"]
+stop_services = false
+note = "the installations themselves: foreman run e2e"
+
+# ---------------------------------------------------------------------------
+# Checks
+# ---------------------------------------------------------------------------
+
+[tasks.check]
+description = "formatting, lints and unit tests"
+command = ["sh", "-ec", """
+cargo fmt --all --check
+cargo clippy --workspace --all-targets
+cargo test --workspace
+for script in scripts/*.sh; do bash -n "$script"; done
+"""]
+done = "everything passes"
+
+[tasks.docs]
+description = "checking the documentation book: front matter, navigation and links"
+command = ["anvil", "docs", "check"]
+
+[tasks.dry-run]
+description = "the installer screens, writing nothing"
+command = ["sh", "-c", """
+set --
+[ -z "$CONFIG" ] || set -- --config "$CONFIG"
+exec cargo run -q -- --dry-run "$@"
+"""]
+
+[tasks.plan]
+description = "every command and file of an installation"
+command = ["sh", "-c", """
+exec cargo run -q -- plan --config "$([ -n "$CONFIG" ] && echo "$CONFIG" || echo examples/desktop.toml)"
+"""]
+
+# ---------------------------------------------------------------------------
+# The stick
+# ---------------------------------------------------------------------------
+
+[tasks.setup]
+description = "installing what building and testing need (sudo)"
+command = [
+    "sudo", "pacman", "-S", "--needed",
+    "archiso", "base-devel", "git", "rustup", "qemu-desktop", "edk2-ovmf", "openssh",
+]
+
+[tasks.usb-list]
+description = "USB and removable disks"
+command = ["./scripts/write-usb.sh", "--list"]
+
+[tasks.iso]
+description = "building the ISO into ./out"
+command = ["sh", "-c", """
+set --
+[ -z "$CONFIG" ] || set -- --config "$CONFIG"
+exec ./scripts/build-iso.sh "$@"
+"""]
+
+[tasks.usb]
+description = "building the ISO and writing it to a stick"
+command = ["sh", "-c", """
+if [ -z "$DEVICE" ]; then
+    echo "which stick?  DEVICE=/dev/sdX foreman run usb" >&2
+    ./scripts/write-usb.sh --list >&2
+    exit 2
+fi
+set --
+[ -z "$CONFIG" ] || set -- --config "$CONFIG"
+exec ./scripts/make-usb.sh "$DEVICE" "$@"
+"""]
+
+[tasks.usb-write]
+description = "writing the newest ISO of ./out to a stick"
+command = ["sh", "-c", """
+iso=$(ls -t out/*.iso 2>/dev/null | head -n 1)
+[ -n "$iso" ] || { echo "no ISO in ./out: foreman run iso" >&2; exit 2; }
+if [ -z "$DEVICE" ]; then
+    echo "which stick?  DEVICE=/dev/sdX foreman run usb-write" >&2
+    ./scripts/write-usb.sh --list >&2
+    exit 2
+fi
+exec ./scripts/write-usb.sh "$iso" "$DEVICE"
+"""]
+
+[tasks.qemu]
+description = "booting the newest ISO of ./out in a virtual machine"
+command = ["sh", "-c", """
+iso=$(ls -t out/*.iso 2>/dev/null | head -n 1)
+[ -n "$iso" ] || { echo "no ISO in ./out: foreman run iso" >&2; exit 2; }
+exec ./scripts/try-in-qemu.sh "$iso"
+"""]
+
+[tasks.qemu-disk]
+description = "booting what was installed in the virtual machine"
+command = ["./scripts/try-in-qemu.sh"]
+
+# ---------------------------------------------------------------------------
+# Tests in virtual machines
+# ---------------------------------------------------------------------------
+
+[tasks.e2e]
+description = "making the test stick and installing from it in virtual machines"
+# SCENARIO may name several, so it is split on purpose.
+command = ["sh", "-c", "exec cargo run -q --package crucible-e2e -- run $SCENARIO"]
+
+[tasks.e2e-stick]
+description = "making the test stick again, without running scenarios"
+command = ["cargo", "run", "-q", "--package", "crucible-e2e", "--", "stick", "--rebuild"]
+
+[tasks.e2e-list]
+description = "the scenarios"
+command = ["cargo", "run", "-q", "--package", "crucible-e2e", "--", "list"]
+
+[tasks.e2e-clean]
+description = "removing the logs and disks of earlier runs"
+command = ["cargo", "run", "-q", "--package", "crucible-e2e", "--", "clean"]
+
+[tasks.e2e-clean-all]
+description = "removing the test stick and downloads too"
+command = ["cargo", "run", "-q", "--package", "crucible-e2e", "--", "clean", "--all"]

@@ -1,0 +1,7 @@
+# `anvil docs check` and `anvil docs build` on the documentation in docs/.
+[docs]
+out = "target/docs"
+
+[docs.books.crucible]
+dir = "docs"
+title = "Crucible"

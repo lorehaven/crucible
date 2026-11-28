@@ -1,0 +1,8 @@
+title: Crucible
+description: An opinionated Arch Linux installer that runs from its own bootable USB stick
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: default
+      render_with_liquid: false
