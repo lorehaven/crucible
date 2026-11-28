@@ -15,3 +15,7 @@ plans/
 
 # Saved by the installer screens (`s`), may hold a password hash
 /crucible.toml
+
+# Per-tool application tokens (anvil login)
+.*.secret.toml
+.*/secret.toml

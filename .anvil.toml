@@ -9,3 +9,7 @@ storage = "docs"
 [docs.books.crucible]
 dir = "docs"
 title = "Crucible"
+
+# Where `anvil login` gets its token. Not a secret; the token goes to the git-ignored .anvil.secret.toml.
+[release]
+gatehouse_url = "https://ennor.ddns.net/gatehouse"
