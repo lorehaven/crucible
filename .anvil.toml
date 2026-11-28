@@ -1,6 +1,10 @@
-# `anvil docs check` and `anvil docs build` on the documentation in docs/.
+# `anvil docs check`, `build` and `release` on the documentation in docs/.
 [docs]
 out = "target/docs"
+# The warehouse files storage the books are kept in: <book>/<version>/ and <book>/latest.json.
+# Writing needs `warehouse:write`.
+warehouse_url = "https://ennor.ddns.net/warehouse"
+storage = "docs"
 
 [docs.books.crucible]
 dir = "docs"
